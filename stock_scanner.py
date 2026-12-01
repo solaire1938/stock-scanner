@@ -346,8 +346,39 @@ if not results.empty:
                         name=f"AVWAP {method}",
                         line=dict(color=colors[i % len(colors)], width=2)
                     ))
+
+            # Add BUY/SELL markers based on primary AVWAP + buy pressure
+            if anchor_methods:
+                primary_method = anchor_methods[0]
+                buy_x, buy_y, sell_x, sell_y = [], [], [], []
+                for j in range(50, len(hist)):
+                    df_slice = hist.iloc[:j+1]
+                    price = df_slice['Close'].iloc[-1]
+                    aidx = find_anchor(df_slice, primary_method, anchor_lookback)
+                    aval, _ = calculate_anchored_vwap(df_slice, aidx)
+                    if pd.isna(aval):
+                        aval = price
+                    of = estimate_order_flow(df_slice)
+                    bp = of["buy_pressure"]
+                    if price > aval and bp > 0.55:
+                        buy_x.append(hist.index[j])
+                        buy_y.append(hist['Low'].iloc[j] * 0.995)
+                    elif price < aval and bp < 0.45:
+                        sell_x.append(hist.index[j])
+                        sell_y.append(hist['High'].iloc[j] * 1.005)
+                if buy_x:
+                    fig.add_trace(go.Scatter(
+                        x=buy_x, y=buy_y, mode='markers',
+                        name='BUY', marker=dict(symbol='triangle-up', size=10, color='lime')
+                    ))
+                if sell_x:
+                    fig.add_trace(go.Scatter(
+                        x=sell_x, y=sell_y, mode='markers',
+                        name='SELL', marker=dict(symbol='triangle-down', size=10, color='red')
+                    ))
+
             fig.update_layout(
-                title=f"{selected} - Multiple Anchored VWAPs",
+                title=f"{selected} - Multiple Anchored VWAPs + Signals",
                 height=550, template="plotly_dark"
             )
             st.plotly_chart(fig, use_container_width=True)
