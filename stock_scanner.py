@@ -1,4 +1,6 @@
-import streamlit as st
+
+    
+ import streamlit as st
 import yfinance as yf
 import pandas as pd
 import numpy as np
@@ -174,7 +176,6 @@ def scan_stocks(tickers, filters, anchor_methods, anchor_lookback):
 
 def run_backtest(ticker, hold_days=5, lookback_period="1y", anchor_methods=None, anchor_lookback=30,
                  slippage_pct=0.1, commission_pct=0.05):
-    """Backtest with slippage and commission. Slippage worsens entry/exit; commission is % of notional per side."""
     if anchor_methods is None:
         anchor_methods = ["Recent Low"]
     
@@ -210,7 +211,6 @@ def run_backtest(ticker, hold_days=5, lookback_period="1y", anchor_methods=None,
         
         if not in_position and is_buy:
             in_position = True
-            # Buy at worse price (slippage)
             entry_price = current_price * (1 + slip)
             entry_idx = i
             entry_date = hist.index[i]
@@ -218,9 +218,7 @@ def run_backtest(ticker, hold_days=5, lookback_period="1y", anchor_methods=None,
             days_held = i - entry_idx
             exit_now = days_held >= hold_days or is_sell
             if exit_now:
-                # Sell at worse price (slippage)
                 exit_price = current_price * (1 - slip)
-                # Gross return then subtract round-trip commission
                 gross_ret = (exit_price - entry_price) / entry_price
                 net_ret = gross_ret - 2 * comm
                 ret_pct = net_ret * 100
@@ -347,7 +345,7 @@ if not results.empty:
                         line=dict(color=colors[i % len(colors)], width=2)
                     ))
 
-            # Add BUY/SELL markers based on primary AVWAP + buy pressure
+            # BUY/SELL text labels on chart
             if anchor_methods:
                 primary_method = anchor_methods[0]
                 buy_x, buy_y, sell_x, sell_y = [], [], [], []
@@ -368,13 +366,21 @@ if not results.empty:
                         sell_y.append(hist['High'].iloc[j] * 1.005)
                 if buy_x:
                     fig.add_trace(go.Scatter(
-                        x=buy_x, y=buy_y, mode='markers',
-                        name='BUY', marker=dict(symbol='triangle-up', size=10, color='lime')
+                        x=buy_x, y=buy_y, mode='markers+text',
+                        name='BUY',
+                        marker=dict(symbol='triangle-up', size=12, color='lime'),
+                        text=['BUY'] * len(buy_x),
+                        textposition='top center',
+                        textfont=dict(color='lime', size=10)
                     ))
                 if sell_x:
                     fig.add_trace(go.Scatter(
-                        x=sell_x, y=sell_y, mode='markers',
-                        name='SELL', marker=dict(symbol='triangle-down', size=10, color='red')
+                        x=sell_x, y=sell_y, mode='markers+text',
+                        name='SELL',
+                        marker=dict(symbol='triangle-down', size=12, color='red'),
+                        text=['SELL'] * len(sell_x),
+                        textposition='bottom center',
+                        textfont=dict(color='red', size=10)
                     ))
 
             fig.update_layout(
@@ -430,4 +436,4 @@ if st.button("Run Backtest"):
         st.warning("No trades generated in the period. Try a longer history or different settings.")
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Order flow metrics are volume-direction proxies. Backtest is simplified. Not financial advice.")
+st.sidebar.caption("Order flow metrics are volume-direction proxies. Backtest is simplified. Not financial advice.
